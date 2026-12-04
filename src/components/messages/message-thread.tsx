@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Send, Trash2 } from "lucide-react";
+import { Dumbbell, Send, Trash2 } from "lucide-react";
 
 import { CallActions } from "@/components/calls/call-actions";
 import { CallCard } from "@/components/calls/call-card";
@@ -10,7 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { deleteMessage, markThreadRead, sendMessage } from "@/lib/messages/actions";
+import {
+  deleteMessage,
+  markThreadRead,
+  sendMessage,
+} from "@/lib/messages/actions";
+import { routes } from "@/lib/routes";
 import type { CoachCallRow, CoachMessageRow } from "@/lib/types/database";
 
 /**
@@ -42,6 +48,7 @@ export function MessageThread({
   calls = [],
   now,
   coach = null,
+  workoutId = null,
 }: {
   adeptId: string;
   /** Äldst först. */
@@ -56,6 +63,8 @@ export function MessageThread({
   now: number;
   /** Adeptens coach: får ringa, boka och avboka. */
   coach?: { meetingUrl: string | null; today: string } | null;
+  /** Samtalet om ett pass: bara de meddelandena, och svaren hamnar där. */
+  workoutId?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -76,7 +85,7 @@ export function MessageThread({
   // Att öppna tråden är att läsa den. Markeringen sker en gång per öppning.
   useEffect(() => {
     if (unread === 0) return;
-    void markThreadRead(adeptId);
+    void markThreadRead(adeptId, workoutId);
     // Avsiktligt bara vid montering: en ommarkering vid varje render skulle
     // trigga en ny serverrunda för varje uppdatering av listan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,7 +98,7 @@ export function MessageThread({
   const send = () =>
     startTransition(async () => {
       setError(null);
-      const result = await sendMessage({ adeptId, body });
+      const result = await sendMessage({ adeptId, body, workoutId });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -106,18 +115,20 @@ export function MessageThread({
 
   const senderName = (message: CoachMessageRow) => {
     if (message.sender_id === viewerId) return "Du";
-    if (adeptProfileId && message.sender_id === adeptProfileId) return adeptName;
+    if (adeptProfileId && message.sender_id === adeptProfileId)
+      return adeptName;
     return "Coachen";
   };
 
   return (
     <Card className="min-w-0">
-      <CardTitle>Meddelanden</CardTitle>
+      <CardTitle>{workoutId ? "Samtalet om passet" : "Meddelanden"}</CardTitle>
 
       {messages.length === 0 ? (
         <p className="text-sm text-text-muted">
-          Inga meddelanden ännu. Det som skrivs här hör till den här adepten och
-          syns bara för er två.
+          {workoutId
+            ? "Inget skrivet om passet ännu. Det som skrivs här står också i er tråd under Meddelanden."
+            : "Inga meddelanden ännu. Det som skrivs här hör till den här adepten och syns bara för er två."}
         </p>
       ) : (
         <ul className="max-h-[28.75rem] space-y-3 overflow-y-auto pr-1">
@@ -159,6 +170,17 @@ export function MessageThread({
                       </button>
                     )}
                   </p>
+                  {!workoutId && message.workout_id && message.workout && (
+                    <Link
+                      href={`${routes.adepts}/${adeptId}/pass/${message.workout_id}`}
+                      className="mt-1 inline-flex items-center gap-1.5 text-[0.8125rem] text-text-muted underline-offset-2 hover:text-text hover:underline"
+                    >
+                      <Dumbbell aria-hidden className="size-3.5" />
+                      Om passet {message.workout.title}
+                      {message.workout.scheduled_for &&
+                        ` · ${message.workout.scheduled_for}`}
+                    </Link>
+                  )}
                   <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-text">
                     {message.body}
                   </p>

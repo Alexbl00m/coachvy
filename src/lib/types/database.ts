@@ -502,6 +502,19 @@ export type CoachMessageRow = {
   /** Ett videosamtal meddelandet bär: tråden visar det som ett kort. */
   call_id?: string | null;
   created_at: string;
+  /** Passet meddelandet gäller, när tråden hämtats med det. */
+  workout?: { title: string; scheduled_for: string | null } | null;
+};
+
+/** Adeptens skattning av ett pass: passets RPE och den tyngsta repetitionens. */
+export type WorkoutFeedbackRow = {
+  workout_id: string;
+  adept_id: string;
+  session_rpe: number;
+  hardest_rpe: number | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
 };
 
 /** Ett videosamtal mellan coach och adept, i coachens mötesrum. */
@@ -790,6 +803,16 @@ export type Database = {
         Update: Partial<CoachMessageRow>;
         Relationships: [];
       };
+      workout_feedback: {
+        Row: WorkoutFeedbackRow;
+        Insert: Pick<
+          WorkoutFeedbackRow,
+          "workout_id" | "adept_id" | "session_rpe"
+        > &
+          Partial<WorkoutFeedbackRow>;
+        Update: Partial<WorkoutFeedbackRow>;
+        Relationships: [];
+      };
       ai_conversations: {
         Row: AiConversationRow;
         Insert: Pick<AiConversationRow, "adept_id" | "created_by"> &
@@ -855,8 +878,12 @@ export type Database = {
         Returns: CommunityComment[];
       };
       mark_messages_read: {
-        Args: { adept: string };
+        Args: { adept: string; workout?: string | null };
         Returns: number;
+      };
+      message_recipient: {
+        Args: { adept: string };
+        Returns: { email: string | null; full_name: string | null }[];
       };
     } & PlanLibraryFunctions;
     Enums: {

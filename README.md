@@ -103,9 +103,13 @@ Två saker, båda med samma Resend-konto och verifierade domän:
    `smtp.resend.com`, port `465`, användare `resend`, lösenord = en
    Resend-nyckel, avsändare på den verifierade domänen. Höj sedan
    gränsen under Authentication → Rate Limits.
-2. **Appen skickar sina egna** – inbjudningar, påminnelser om samtycke och
-   kontaktformuläret – med `RESEND_API_KEY` och `EMAIL_FROM` i Vercel (se
-   `.env.example`). Utan dem fungerar allt, men inbjudan kopieras för hand.
+2. **Appen skickar sina egna** – inbjudningar, påminnelser om samtycke,
+   kontaktformuläret och mejl om nya meddelanden – med `RESEND_API_KEY` och
+   `EMAIL_FROM` i Vercel (se `.env.example`). Utan dem fungerar allt, men
+   inbjudan kopieras för hand och ingen får mejl om nya meddelanden.
+3. **Morgonmejlet till coacherna** kräver dessutom
+   `SUPABASE_SERVICE_ROLE_KEY` och `CRON_SECRET`. `vercel.json` anropar
+   `/api/cron/morgon` 05.15 UTC varje dag.
 
 ### Publicera på Vercel
 
@@ -1255,6 +1259,23 @@ Tråden är coachens arbetsanteckningar om atleten, inte ett samtal med henne.
 Adepten ser den inte, och gränssnittet säger det rakt ut så att ingen skriver
 något där i tron att hon gör det. Samtalet *med* adepten ligger i stället under
 fliken Meddelanden på hennes sida, där båda kan skriva.
+
+### Återkoppling på passet
+
+Under ett genomfört pass skattar adepten passet i två skikt (filosofin,
+avsnitt 22): RPE för hela passet och, i kvalitetspass, för den tyngsta
+repetitionen, plus en kommentar. Siffrorna sparas i `workout_feedback`, och
+skattningen går som ett meddelande kopplat till passet. Under kortet står
+samtalet om passet, där coachen svarar; samma meddelanden står i tråden under
+Meddelanden med en länk till passet. Att öppna passet markerar bara
+passets meddelanden som lästa.
+
+Mottagaren får ett mejl när ett meddelande kommer, men bara för det första
+olästa i en följd: nästa mejl kommer när hen har läst. Varje morgon får
+coachen ett mejl med det som hänt sedan i går – återhämtning under adeptens
+vanliga nivå, belastning som skiljer sig mot månaden före, olästa meddelanden
+och skattade pass. Finns inget att säga kommer inget mejl
+(`src/lib/overview/morning.ts`).
 
 Modellen är `claude-opus-5-5` med adaptivt tänkande och strömmande svar.
 Systemprompten ligger bakom en cachepunkt, och underlaget om atleten bakom en

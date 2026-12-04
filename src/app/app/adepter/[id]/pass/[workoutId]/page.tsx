@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Pencil } from "lucide-react";
 
+import { MessageThread } from "@/components/messages/message-thread";
+import { WorkoutFeedback } from "@/components/messages/workout-feedback";
 import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { PrintButton } from "@/components/workouts/print-button";
@@ -14,6 +16,8 @@ import { getAdept } from "@/lib/adepts/queries";
 import { isMember } from "@/lib/auth/membership";
 import { requireSessionUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
+import { getWorkoutFeedback, listMessages } from "@/lib/messages/queries";
+import { todayIso } from "@/lib/season/season";
 import { adeptHref, routes } from "@/lib/routes";
 import { getWorkout } from "@/lib/workouts/queries";
 import { sportOf } from "@/lib/tests/protocols";
@@ -34,11 +38,17 @@ export default async function WorkoutPage({
   const user = await requireSessionUser();
   const { id, workoutId } = await params;
 
-  const [adept, saved] = await Promise.all([
+  const [adept, saved, feedback, messages] = await Promise.all([
     getAdept(id),
     getWorkout(workoutId),
+    getWorkoutFeedback(workoutId),
+    listMessages(id, 200, workoutId),
   ]);
   if (!adept || !saved || saved.adept_id !== adept.id) notFound();
+  const isAdept = adept.profile_id === user.id;
+  const hasCoach = adept.coach_id !== null;
+  // Ett pass längre fram går inte att skatta än.
+  const done = !saved.scheduled_for || saved.scheduled_for <= todayIso();
 
   // Coachen flyttar sina adepters pass; en medlemsadept de pass hen byggt.
   const canSchedule =
@@ -114,6 +124,31 @@ export default async function WorkoutPage({
         reference={saved.reference}
         model={model}
       />
+
+      {(feedback || (done && adept.profile_id)) && (
+        <WorkoutFeedback
+          adeptId={adept.id}
+          workoutId={saved.id}
+          feedback={feedback}
+          canRate={isAdept}
+          hasCoach={hasCoach}
+        />
+      )}
+
+      {hasCoach && (
+        <div className="mt-6 print:hidden">
+          <MessageThread
+            adeptId={adept.id}
+            workoutId={saved.id}
+            messages={messages}
+            viewerId={user.id}
+            adeptProfileId={adept.profile_id}
+            adeptName={adept.full_name}
+            // eslint-disable-next-line react-hooks/purity
+            now={Date.now()}
+          />
+        </div>
+      )}
 
       {saved.prompt && (
         <Card className="mt-6">
