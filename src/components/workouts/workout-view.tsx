@@ -10,6 +10,7 @@ import { WorkoutSteps } from "@/components/workouts/workout-steps";
 import { cn } from "@/lib/cn";
 import {
   readBalance,
+  shortIntervalNote,
   wPrimeBalance,
   type BalanceModel,
 } from "@/lib/workouts/balance";
@@ -19,6 +20,7 @@ import {
   resolveWorkout,
   type Workout,
 } from "@/lib/workouts/schema";
+import { IntervalPower } from "./interval-power";
 import { RationaleText } from "./rationale-text";
 
 const sv = (value: number, digits: number) =>
@@ -154,7 +156,20 @@ export function WorkoutView({
               ? "Utan mätt CP och W′ går det inte att säga om passet räcker till. Profilen visas ändå."
               : "Utan mätt CS och D′ går det inte att säga om passet räcker till. Profilen visas ändå."}
         </p>
+        {balance && model && shortIntervalNote(resolved.steps, model) && (
+          <p className="mt-2 text-[0.8125rem] leading-relaxed text-text-subtle">
+            {shortIntervalNote(resolved.steps, model)}
+          </p>
+        )}
       </Card>
+
+      {onChange && model && cycling && (
+        <IntervalPower
+          model={model}
+          reference={reference}
+          basis={workout.basis}
+        />
+      )}
 
       <Card className="min-w-0">
         <CardTitle>Stegen</CardTitle>

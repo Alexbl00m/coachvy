@@ -226,6 +226,13 @@ export default async function ActivityPage({
     summary: aiSummary?.intensity ?? null,
     automatic,
   });
+  // Lugnt ska vara lugnt (filosofin, avsnitt 19): ett lugnt pass som ändå
+  // tömt reserven flera gånger syns här, hur lågt snittet än blev.
+  const easyStrain =
+    goal?.goal === "lugn" && strain && strain.value >= 3
+      ? `Passet räknas som lugnt men tog ${sv(strain.value, 1)} ${running ? "D′" : "W′"} över tröskeln, lika mycket som att tömma reserven ${Math.floor(strain.value)} gånger. Lugnt var inte lugnt.`
+      : null;
+  const insights = easyStrain ? [easyStrain, ...s.insights] : s.insights;
   const automaticGoal = effectiveGoal({
     coach: null,
     summary: aiSummary?.intensity ?? null,
@@ -333,11 +340,11 @@ export default async function ActivityPage({
           canManage={isCoach}
         />
 
-        {s.insights.length > 0 && (
+        {insights.length > 0 && (
           <Card>
             <CardTitle>Analys</CardTitle>
             <ul className="max-w-3xl space-y-2.5 text-[0.9375rem] leading-relaxed text-text">
-              {s.insights.map((line) => (
+              {insights.map((line) => (
                 <li key={line} className="flex gap-3">
                   <span
                     aria-hidden

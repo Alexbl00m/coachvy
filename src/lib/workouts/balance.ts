@@ -84,9 +84,7 @@ export function wPrimeBalance(
   const { critical, reserve } = model;
   if (!(critical > 0) || !(reserve > 0) || steps.length === 0) return null;
 
-  const totalSeconds = Math.round(
-    steps.reduce((sum, s) => sum + s.seconds, 0),
-  );
+  const totalSeconds = Math.round(steps.reduce((sum, s) => sum + s.seconds, 0));
   if (!(totalSeconds > 0)) return null;
 
   // Målet per sekund, utrullat en gång, så själva integrationen blir en
@@ -200,15 +198,92 @@ export function timeToExhaustion(
 }
 
 /**
+ * Effekten för en intervallserie som lämnar andelen `leave` av reserven efter
+ * sista intervallen.
+ *
+ * Filosofin (avsnitt 25): VO₂max-intervaller sätts ur CP och W′, inte som en
+ * fast procent av FTP. Två cyklister med samma CP men olika W′ ska inte köra
+ * samma 6 × 3 min – den med litet W′ orkar då bara en del av serien. Effekten
+ * söks fram med samma modell som passets prognos, så förslaget och grafen
+ * säger samma sak. Med fart (CS och D′) blir svaret en fart i m/s.
+ */
+export function intervalTarget(
+  series: {
+    reps: number;
+    workSeconds: number;
+    restSeconds: number;
+    /** Målet i vilan, i watt eller m/s. */
+    restTarget: number;
+    /** Andel av reserven kvar efter sista intervallen, 0–1. */
+    leave: number;
+  },
+  model: BalanceModel,
+): number | null {
+  const { critical, reserve } = model;
+  const { reps, workSeconds, restSeconds, restTarget, leave } = series;
+  if (!(critical > 0) || !(reserve > 0)) return null;
+  if (!Number.isInteger(reps) || reps < 1 || reps > 50) return null;
+  if (!(workSeconds >= 5) || !(restSeconds >= 0)) return null;
+  if (!(restTarget >= 0) || restTarget >= critical) return null;
+  if (!(leave >= 0 && leave < 1)) return null;
+
+  const step = (kind: "intervall" | "vila", seconds: number, target: number) =>
+    ({
+      kind,
+      label: kind,
+      seconds,
+      metres: null,
+      low: target,
+      high: target,
+      target,
+      lowFraction: target / critical,
+      highFraction: target / critical,
+    }) satisfies ResolvedStep;
+  const left = (target: number) => {
+    const steps: ResolvedStep[] = [];
+    for (let i = 0; i < reps; i += 1) {
+      steps.push(step("intervall", workSeconds, target));
+      if (i < reps - 1 && restSeconds > 0)
+        steps.push(step("vila", restSeconds, restTarget));
+    }
+    return wPrimeBalance(steps, model)?.minimumFraction ?? 0;
+  };
+
+  // Vid CP töms ingenting; en enda intervall på CP + W′/t tömmer allt.
+  let low = critical;
+  let high = critical + reserve / workSeconds;
+  for (let i = 0; i < 40; i += 1) {
+    const mid = (low + high) / 2;
+    if (left(mid) > leave) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+
+/**
+ * En rad om modellens gräns när passet har många korta intervaller över
+ * tröskeln. Reserven fylls fortare efter snabb tömning än modellen räknar
+ * med (Caen m.fl. 2021, Welburn m.fl. 2026), så prognosen är försiktig där.
+ */
+export function shortIntervalNote(
+  steps: ResolvedStep[],
+  model: BalanceModel,
+): string | null {
+  const short = steps.filter(
+    (s) => s.seconds <= 60 && s.target > model.critical,
+  ).length;
+  return short >= 3
+    ? "Korta intervaller återhämtas fortare än modellen räknar med. Visar kurvan en tom reserv i ett format som 30/15 kan passet ändå gå att genomföra; stämmer prognosen inte med hur det kändes är det CP och W′ som ska ses över."
+    : null;
+}
+
+/**
  * En mening om vad kurvan visar.
  *
  * Den ersätter inte grafen, men ett pass bedöms oftast på en enda fråga –
  * går det att genomföra? – och den frågan förtjänar ett svar i text.
  */
-export function readBalance(
-  result: BalanceResult,
-  unit: "J" | "m",
-): string {
+export function readBalance(result: BalanceResult, unit: "J" | "m"): string {
   const left = Math.round(result.minimumFraction * 100);
 
   if (result.depleted) {

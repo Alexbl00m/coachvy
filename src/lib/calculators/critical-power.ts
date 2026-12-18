@@ -68,7 +68,10 @@ export function calculateCriticalPower(
     return { error: "Testerna kan inte vara lika långa." };
   }
 
-  const points = valid.map((t) => ({ seconds: t.minutes * 60, watts: t.watts }));
+  const points = valid.map((t) => ({
+    seconds: t.minutes * 60,
+    watts: t.watts,
+  }));
 
   let criticalPower: number;
   let wPrimeJoules: number;
@@ -129,7 +132,10 @@ export function calculateCriticalPower(
     ftp: Math.round(cp * 0.95),
     vo2maxPower,
     vo2max,
-    aerobicThreshold: { min: Math.round(cp * 0.59), max: Math.round(cp * 0.75) },
+    aerobicThreshold: {
+      min: Math.round(cp * 0.59),
+      max: Math.round(cp * 0.75),
+    },
     goodnessOfFit,
     testCount: points.length,
   };
@@ -165,14 +171,54 @@ type ZoneSpec = {
 };
 
 const ZONE_SPEC: ZoneSpec[] = [
-  { zone: "Zon 1 – Återhämtning", factors: [0.42, 0.47, 0.52], cadence: "80–100", rpe: "< 2" },
-  { zone: "Zon 2 – Extensiv uthållighet", factors: [0.52, 0.62, 0.72], cadence: "80–100", rpe: "2–3" },
-  { zone: "Zon 3 – Intensiv uthållighet", factors: [0.72, 0.78, 0.86], cadence: "85–110", rpe: "3–4" },
-  { zone: "Zon 4 – Tröskel", factors: [0.86, 0.93, 1.0], cadence: "85–110", rpe: "4–5" },
-  { zone: "Zon 5 – VO2max", factors: [1.0, 1.07, 1.14], cadence: "85–110", rpe: "5–6" },
-  { zone: "Zon 6 – Anaerob tolerans", factors: [1.14, 1.43, 1.72], cadence: "95–120", rpe: "6–7" },
-  { zone: "Zon 7 – Anaerob produktion", factors: [1.72, 1.81, 1.9], cadence: "> 120", rpe: "8–9" },
-  { zone: "Zon MU – Muskulär uthållighet", factors: [0.84, 0.9, 0.96], cadence: "40–60", rpe: "3–4" },
+  {
+    zone: "Zon 1 – Återhämtning",
+    factors: [0.42, 0.47, 0.52],
+    cadence: "80–100",
+    rpe: "< 2",
+  },
+  {
+    zone: "Zon 2 – Extensiv uthållighet",
+    factors: [0.52, 0.62, 0.72],
+    cadence: "80–100",
+    rpe: "2–3",
+  },
+  {
+    zone: "Zon 3 – Intensiv uthållighet",
+    factors: [0.72, 0.78, 0.86],
+    cadence: "85–110",
+    rpe: "3–4",
+  },
+  {
+    zone: "Zon 4 – Tröskel",
+    factors: [0.86, 0.93, 1.0],
+    cadence: "85–110",
+    rpe: "4–5",
+  },
+  {
+    zone: "Zon 5 – VO2max",
+    factors: [1.0, 1.07, 1.14],
+    cadence: "85–110",
+    rpe: "5–6",
+  },
+  {
+    zone: "Zon 6 – Anaerob tolerans",
+    factors: [1.14, 1.43, 1.72],
+    cadence: "95–120",
+    rpe: "6–7",
+  },
+  {
+    zone: "Zon 7 – Anaerob produktion",
+    factors: [1.72, 1.81, 1.9],
+    cadence: "> 120",
+    rpe: "8–9",
+  },
+  {
+    zone: "Zon MU – Muskulär uthållighet",
+    factors: [0.84, 0.9, 0.96],
+    cadence: "40–60",
+    rpe: "3–4",
+  },
 ];
 
 export function trainingZones(criticalPower: number): TrainingZone[] {
@@ -192,12 +238,32 @@ const INTERVAL_SPEC: {
   recovery: number;
   cadence: string;
 }[] = [
-  { type: "Intensiv uthållighet", factors: [0.6, 0.64, 0.67], recovery: 0.41, cadence: "85–110" },
+  {
+    type: "Intensiv uthållighet",
+    factors: [0.6, 0.64, 0.67],
+    recovery: 0.41,
+    cadence: "85–110",
+  },
   // Originalet hade min 1.24 och mitt 1.18 här, alltså ett min större än sin
   // mittpunkt. Ordningen är rättad.
-  { type: "Intermittent VO2max", factors: [1.18, 1.24, 1.41], recovery: 0.59, cadence: "85–110" },
-  { type: "VO2max", factors: [1.06, 1.12, 1.17], recovery: 0.73, cadence: "85–110" },
-  { type: "Laktat-clearance", factors: [0.95, 1.01, 1.06], recovery: 0.7, cadence: "85–110" },
+  {
+    type: "Intermittent VO2max",
+    factors: [1.18, 1.24, 1.41],
+    recovery: 0.59,
+    cadence: "85–110",
+  },
+  {
+    type: "VO2max",
+    factors: [1.06, 1.12, 1.17],
+    recovery: 0.73,
+    cadence: "85–110",
+  },
+  {
+    type: "Laktat-clearance",
+    factors: [0.95, 1.01, 1.06],
+    recovery: 0.7,
+    cadence: "85–110",
+  },
 ];
 
 export function intervalZones(criticalPower: number): IntervalZone[] {
@@ -212,3 +278,12 @@ export function intervalZones(criticalPower: number): IntervalZone[] {
 }
 
 export { isError };
+
+/**
+ * Var W′ ligger hos tränade cyklister (filosofin, avsnitt 25): under 15 kJ är
+ * lågt, 15–25 kJ medel och 25 kJ eller mer högt. Triathleter ligger ofta
+ * mellan 15 och 20 kJ.
+ */
+export function wPrimeLevel(kj: number): "lågt" | "medel" | "högt" {
+  return kj < 15 ? "lågt" : kj < 25 ? "medel" : "högt";
+}

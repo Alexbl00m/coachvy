@@ -13,6 +13,7 @@ import {
   powerForDuration,
   timeToExhaustion,
   trainingZones,
+  wPrimeLevel,
 } from "@/lib/calculators/critical-power";
 import { formatDuration, parseMinutes } from "@/lib/calculators/time";
 
@@ -33,7 +34,9 @@ export function CriticalPowerCalculator() {
     }));
     const weightKg = Number(weight.replace(",", "."));
     return calculateCriticalPower(
-      tests.filter((t) => Number.isFinite(t.minutes) && Number.isFinite(t.watts)),
+      tests.filter(
+        (t) => Number.isFinite(t.minutes) && Number.isFinite(t.watts),
+      ),
       Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null,
     );
   }, [rows, weight]);
@@ -53,7 +56,9 @@ export function CriticalPowerCalculator() {
           <p className="mb-5 text-sm leading-relaxed text-text-muted">
             Två test räcker, men tre eller fler ger ett mått på hur väl modellen
             passar. Testerna bör vara mellan 3 och 20 minuter långa och köras
-            maximalt jämnt — helst inte samma dag.
+            maximalt jämnt — helst inte samma dag. Korta test drar upp W′ och
+            långa test CP, så 3 och 12 minuter är en bra kompromiss. Testa
+            likadant varje gång, så går värdena att jämföra.
           </p>
           <TestRows
             rows={rows}
@@ -67,7 +72,12 @@ export function CriticalPowerCalculator() {
 
         <Card>
           <CardTitle>Kroppsvikt</CardTitle>
-          <Field label="Vikt" htmlFor="cp-weight" hint="kg – används för VO2max-skattningen" optional>
+          <Field
+            label="Vikt"
+            htmlFor="cp-weight"
+            hint="kg – används för VO2max-skattningen"
+            optional
+          >
             <Input
               id="cp-weight"
               inputMode="decimal"
@@ -92,9 +102,16 @@ export function CriticalPowerCalculator() {
                   label: "Critical power",
                   value: result.criticalPower,
                   unit: "W",
-                  hint: weight ? `${(result.criticalPower / Number(weight.replace(",", "."))).toFixed(2)} W/kg` : undefined,
+                  hint: weight
+                    ? `${(result.criticalPower / Number(weight.replace(",", "."))).toFixed(2)} W/kg`
+                    : undefined,
                 },
-                { label: "W'", value: result.wPrime, unit: "kJ" },
+                {
+                  label: "W'",
+                  value: result.wPrime,
+                  unit: "kJ",
+                  hint: `${wPrimeLevel(result.wPrime)} hos tränade cyklister`,
+                },
                 {
                   label: "FTP (skattad)",
                   value: result.ftp,

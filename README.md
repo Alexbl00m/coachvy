@@ -1095,6 +1095,20 @@ läsas som "det här passet ligger på gränsen", inte som en utsaga om sekunden
 Och den förutsätter att atleten träffar målen — ett pass är en plan, inte en
 fil från en mätare.
 
+Har passet tre eller fler intervaller på högst en minut över tröskeln står en
+rad till under grafen: efter snabb tömning fylls reserven fortare än modellen
+räknar med (Caen m.fl. 2021, Welburn m.fl. 2026), så en tom reserv i ett 30/15
+betyder inte att passet är omöjligt.
+
+**Intervalleffekt ur W′.** I byggaren, för cykling, räknar ett kort fram
+effekten för en serie – antal, längd, vila och hur mycket av W′ som ska vara
+kvar efter sista intervallen – med samma modell som grafen
+(`intervalTarget` i `src/lib/workouts/balance.ts`). Filosofin sätter
+VO₂max-intervaller ur CP och W′ i stället för en fast procent av FTP
+(avsnitt 25). Bredvid står tumregeln W′/t, effekten över CP som räcker en
+enda intervall. På aktivitetssidan får ett pass klassat som lugnt en rad i
+analysen när arbetet över tröskeln motsvarar tre W′ eller mer.
+
 **Två paneler, inte två y-axlar.** Profilen och W′bal ligger under varandra med
 samma tidsaxel och samma marginaler i stället för i samma ruta. Två axlar i en
 ruta låter läsaren jämföra två storheter som inte är jämförbara, och var
